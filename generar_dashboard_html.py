@@ -392,7 +392,12 @@ const selMes = document.getElementById("mes");
 Object.keys(DATOS).sort().reverse().forEach(m=>{
   const o=document.createElement("option"); o.value=m; o.textContent=DATOS[m].etiqueta; selMes.appendChild(o);
 });
-selMes.addEventListener("change", ()=>render(selMes.value));
+selMes.addEventListener("change", ()=>{
+  // Deja memoria de la eleccion para que la recarga automatica la respete.
+  try{ sessionStorage.setItem("cf-mes", selMes.value); }
+  catch(e){ /* sin almacenamiento la eleccion dura hasta la proxima recarga */ }
+  render(selMes.value);
+});
 
 function render(m){
   const d = DATOS[m];
@@ -615,7 +620,16 @@ setInterval(()=>{
 const HOY = new Date();
 const CLAVE_HOY = `${HOY.getFullYear()}-${String(HOY.getMonth()+1).padStart(2,"0")}`;
 const CON_DATOS = Object.keys(DATOS).sort().filter(k=>DATOS[k].filas.some(f=>f.n>0));
-selMes.value = DATOS[CLAVE_HOY] ? CLAVE_HOY : (CON_DATOS.pop() || Object.keys(DATOS).sort().pop());
+const POR_DEFECTO = DATOS[CLAVE_HOY] ? CLAVE_HOY : (CON_DATOS.pop() || Object.keys(DATOS).sort().pop());
+
+// Si alguien eligio un mes a mano, la recarga automatica lo mantiene.
+// Dura mientras la pestania siga abierta: al cerrar el navegador y volver
+// a entrar, el muro arranca de nuevo en el mes actual.
+let MES_GUARDADO = null;
+try{ MES_GUARDADO = sessionStorage.getItem("cf-mes"); }
+catch(e){ MES_GUARDADO = null; }
+
+selMes.value = (MES_GUARDADO && DATOS[MES_GUARDADO]) ? MES_GUARDADO : POR_DEFECTO;
 render(selMes.value);
 </script>
 </body>
